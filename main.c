@@ -1,13 +1,12 @@
+#include <errno.h>
 #define _PROGRAM_NAME "whoami"
-
+// this is the comment to chek my github account
 #include <errno.h>
 #include <pwd.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/types.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #include "builtins.h"
@@ -15,69 +14,53 @@
 #include "parser.h"
 #include "utils.h"
 
+void executeExternalCommand(Command *cmd) {
+  pid_t pid = fork();
+
+  if (pid < 0) {
+    perror("fork()");
+    return;
+  }
+  // child process
+  if (pid == 0) {
+    execvp(cmd->argv[0], cmd->argv);
+
+    perror(cmd->argv[0]);
+    _exit(127);
+  } else {
+    // parent process
+    if (cmd->is_background) {
+      // backgroud process
+      printf("[%d]\n", pid);
+      fflush(stdout);
+    } else {
+      // foregroud process
+      int status;
+      pid_t result;
+
+      do {
+        result = waitpid(pid, &status, 0);
+      } while (result == -1 && errno == EINTR);
+
+      if (result == -1) {
+        perror("waitpid()");
+      }
+    }
+  }
+}
+
+// to identify in built commands
 int isBuiltin(const char *command) {
-  const char *builtins[] = {"cd", "pwd", "ls", "echo", "pinfo"};
+  const char *builtins[] = {"cd", "pwd", "ls", "echo", "pinfo", "exit"};
+  int count = sizeof builtins / sizeof builtins[0];
 
-  size_t count = sizeof(builtins) / sizeof(builtins[0]);
-
-  for (size_t i = 0; i < count; i++) {
+  for (int i = 0; i < count; i++) {
     if (strcmp(command, builtins[i]) == 0) {
       return 1;
     }
   }
 
   return 0;
-}
-
-void executeExternal(Command *cmd) {
-  pid_t pid = fork();
-
-  if (pid < 0) {
-    perror("fork");
-    return;
-  }
-
-  // Child process
-  if (pid == 0) {
-
-    execvp(cmd->argv[0], cmd->argv);
-
-    perror(cmd->argv[0]);
-    _exit(127);
-
-  } else {
-    // my shell
-
-    if (cmd->is_background) {
-      printf("%d\n", pid);
-      fflush(stdout);
-
-    } else {
-      int status;
-
-      while (waitpid(pid, &status, 0) == -1) {
-        if (errno == EINTR) {
-          continue;
-        }
-
-        perror("waitpid");
-        break;
-      }
-    }
-  }
-}
-
-void reapBackgroundProcesses(void) {
-  int status;
-  pid_t pid;
-
-  while ((pid = waitpid(-1, &status, WNOHANG)) > 0) {
-    // children processes reaped ......
-  }
-
-  if (pid == -1 && errno != ECHILD && errno != EINTR) {
-    perror("waitpid");
-  }
 }
 
 int main(void) {
@@ -106,25 +89,25 @@ int main(void) {
 
   while (1) {
 
-    // Clean up completed background processes.
-    reapBackgroundProcesses();
-
     if (getCurrentWorkingDirectory(currentWorkingDir,
                                    sizeof(currentWorkingDir))) {
       strcpy(currentWorkingDir, "?");
     }
 
+    // Display shell prompt
     printf("%s@%s:%s> ", userName, systemName, currentWorkingDir);
-
     fflush(stdout);
 
+    // Read user input dynamically
     ssize_t bytesRead = getline(&input, &inputCapacity, stdin);
 
+    // Handle EOF (Ctrl+D) or input error
     if (bytesRead == -1) {
       printf("\n");
       break;
     }
 
+    // Remove trailing newline
     input[strcspn(input, "\n")] = '\0';
 
     if (strlen(input) == 0) {
@@ -138,27 +121,13 @@ int main(void) {
       continue;
     }
 
+    // No tokens: nothing to run.
     if (cmd.argc == 0) {
       freeCommand(&cmd);
       continue;
     }
 
-    // exit command
-    if (strcmp(cmd.argv[0], "exit") == 0) {
-
-      if (cmd.argc > 1) {
-        fprintf(stderr, "exit: Too Many Arguments\n");
-      } else {
-        printf("Shutting Down XO\n");
-        freeCommand(&cmd);
-        break;
-      }
-
-    }
-
-    // Internal commands.
-    else if (isBuiltin(cmd.argv[0])) {
-
+    if (isBuiltin(cmd.argv[0])) {
       if (strcmp(cmd.argv[0], "cd") == 0) {
 
         if (cdHandler(&cmd)) {
@@ -174,7 +143,7 @@ int main(void) {
       } else if (strcmp(cmd.argv[0], "echo") == 0) {
 
         if (echoHandler(&cmd)) {
-          fprintf(stderr, "Could Not Echo\n");
+          fprintf(stderr, "could Not Echo\n");
         }
 
       } else if (strcmp(cmd.argv[0], "ls") == 0) {
@@ -182,15 +151,28 @@ int main(void) {
         if (lsHandler(&cmd)) {
           fprintf(stderr, "Could Not execute ls\n");
         }
+
+      } else if (strcmp(cmd.argv[0], "exit") == 0) {
+
+        if (cmd.argc > 1) {
+          fprintf(stderr, "exit: Too Many Arguments\n");
+        } else {
+          printf("Shutting Down XO\n");
+          freeCommand(&cmd);
+          break;
+        }
       }
+    } else {
+      executeExternalCommand(&cmd);
     }
 
+    // Debug: print parsed arguments
+    // Remove this block when debugging is complete.
     /*
-     * External commands.
-     */
-    else {
-      executeExternal(&cmd);
+    for (size_t i = 0; i < cmd.argc; i++) {
+        printf("argv[%zu] = %s\n", i, cmd.argv[i]);
     }
+    */
 
     freeCommand(&cmd);
   }
