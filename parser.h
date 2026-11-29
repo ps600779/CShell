@@ -7,6 +7,7 @@ typedef struct {
   char **argv;
   size_t argc;
   size_t capacity;
+  int is_background;
 } Command;
 
 int parseCommand(char *input, Command *cmd);

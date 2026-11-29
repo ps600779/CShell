@@ -43,6 +43,7 @@ static int addArgument(Command *cmd, char *start, size_t length) {
 int parseCommand(char *input, Command *cmd) {
   cmd->argc = 0;
   cmd->capacity = 4;
+  cmd->is_background = 0;
   cmd->argv = malloc(cmd->capacity * sizeof(char *));
 
   if (cmd->argv == NULL) {
@@ -120,6 +121,15 @@ int parseCommand(char *input, Command *cmd) {
     free(token);
   }
 
+  // checking if is_background command;
+  if (cmd->argc > 0 && strcmp(cmd->argv[cmd->argc - 1], "&") == 0) {
+    cmd->is_background = 1;
+    free(cmd->argv[cmd->argc - 1]);
+    cmd->argv[cmd->argc - 1] = NULL;
+
+    cmd--;
+  }
+
   return 1;
 }
 
@@ -140,4 +150,5 @@ void freeCommand(Command *cmd) {
   cmd->argv = NULL;
   cmd->argc = 0;
   cmd->capacity = 0;
+  cmd->is_background = 0;
 }

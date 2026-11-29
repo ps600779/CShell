@@ -1,5 +1,6 @@
 #include "ls.h"
 #include "parser.h"
+#include <stddef.h>
 
 void getPermissions(mode_t mode, char *permissions) {
 
@@ -77,7 +78,7 @@ int lsHandler(Command *cmd) {
   }
 
   // Process arguments
-  for (int i = 1; i < cmd->argc; i++) {
+  for (size_t i = 1; i < cmd->argc; i++) {
 
     if (cmd->argv[i][0] == '-') {
 
