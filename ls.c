@@ -65,10 +65,6 @@ void printLongFormat(char *dName, struct stat *statbuf) {
 
 int lsHandler(Command *cmd) {
 
-  struct stat statbuf;
-  DIR *dir;
-  struct dirent *dp;
-
   char *path = ".";
   int flags[2] = {0, 0}; // [a-flag, l-flag]
 
@@ -101,6 +97,10 @@ int lsHandler(Command *cmd) {
       path = cmd->argv[i];
     }
   }
+
+  struct stat statbuf;
+  DIR *dir;
+  struct dirent *dp;
 
   dir = opendir(path);
 

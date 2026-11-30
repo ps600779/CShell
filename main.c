@@ -12,6 +12,7 @@
 #include "builtins.h"
 #include "ls.h"
 #include "parser.h"
+#include "search.h"
 #include "utils.h"
 
 void executeExternalCommand(Command *cmd) {
@@ -51,7 +52,8 @@ void executeExternalCommand(Command *cmd) {
 
 // to identify in built commands
 int isBuiltin(const char *command) {
-  const char *builtins[] = {"cd", "pwd", "ls", "echo", "pinfo", "exit"};
+  const char *builtins[] = {"cd",    "pwd",  "ls",    "echo",
+                            "pinfo", "exit", "search"};
   int count = sizeof builtins / sizeof builtins[0];
 
   for (int i = 0; i < count; i++) {
@@ -160,6 +162,11 @@ int main(void) {
           printf("Shutting Down XO\n");
           freeCommand(&cmd);
           break;
+        }
+      } else if (strcmp(cmd.argv[0], "search") == 0) {
+
+        if (searchHandler(&cmd)) {
+          fprintf(stderr, "search: could not search\n");
         }
       }
     } else {
