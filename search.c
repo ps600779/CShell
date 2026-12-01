@@ -22,12 +22,16 @@ int dfsDir(char *target, char *path) {
 
   while ((dp = readdir(dir)) != NULL) {
 
-    if (fstatat(dirfd(dir), dp->d_name, &statbuf, AT_SYMLINK_NOFOLLOW) == -1) {
-      perror(dp->d_name);
+    if (strcmp(dp->d_name, ".") == 0 || strcmp(dp->d_name, "..") == 0) {
       continue;
     }
 
-    if (strcmp(dp->d_name, ".") == 0 || strcmp(dp->d_name, "..") == 0) {
+    char fullPath[PATH_MAX];
+
+    snprintf(fullPath, sizeof(fullPath), "%s/%s", path, dp->d_name);
+
+    if (fstatat(dirfd(dir), dp->d_name, &statbuf, AT_SYMLINK_NOFOLLOW) == -1) {
+      perror(dp->d_name);
       continue;
     }
 
@@ -37,7 +41,7 @@ int dfsDir(char *target, char *path) {
     }
 
     if (S_ISDIR(statbuf.st_mode)) {
-      if (dfsDir(target, dp->d_name)) {
+      if (dfsDir(target, fullPath)) {
         closedir(dir);
         return 1;
       }
@@ -58,9 +62,7 @@ int searchHandler(Command *cmd) {
 
   char *path = ".";
 
-  int found = dfsDir(target, path);
-
-  if (found) {
+  if (dfsDir(target, path)) {
     printf("True\n");
   } else {
     printf("False\n");

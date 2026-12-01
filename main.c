@@ -12,6 +12,7 @@
 #include "builtins.h"
 #include "ls.h"
 #include "parser.h"
+#include "pinfo.h"
 #include "search.h"
 #include "utils.h"
 
@@ -96,20 +97,16 @@ int main(void) {
       strcpy(currentWorkingDir, "?");
     }
 
-    // Display shell prompt
     printf("%s@%s:%s> ", userName, systemName, currentWorkingDir);
     fflush(stdout);
 
-    // Read user input dynamically
     ssize_t bytesRead = getline(&input, &inputCapacity, stdin);
 
-    // Handle EOF (Ctrl+D) or input error
     if (bytesRead == -1) {
       printf("\n");
       break;
     }
 
-    // Remove trailing newline
     input[strcspn(input, "\n")] = '\0';
 
     if (strlen(input) == 0) {
@@ -123,7 +120,6 @@ int main(void) {
       continue;
     }
 
-    // No tokens: nothing to run.
     if (cmd.argc == 0) {
       freeCommand(&cmd);
       continue;
@@ -168,18 +164,15 @@ int main(void) {
         if (searchHandler(&cmd)) {
           fprintf(stderr, "search: could not search\n");
         }
+      } else if (strcmp(cmd.argv[0], "pinfo") == 0) {
+        if (pinfoHandler(&cmd)) {
+          fprintf(stderr,
+                  "pinfo: could find details of the process specified\n");
+        }
       }
     } else {
       executeExternalCommand(&cmd);
     }
-
-    // Debug: print parsed arguments
-    // Remove this block when debugging is complete.
-    /*
-    for (size_t i = 0; i < cmd.argc; i++) {
-        printf("argv[%zu] = %s\n", i, cmd.argv[i]);
-    }
-    */
 
     freeCommand(&cmd);
   }
